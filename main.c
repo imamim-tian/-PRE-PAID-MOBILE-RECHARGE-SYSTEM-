@@ -5,7 +5,7 @@
 
 int account_status;
 double initial_balance;
-char name[31];
+char name[30];
 char mobile[20];
 
 void banner(void){

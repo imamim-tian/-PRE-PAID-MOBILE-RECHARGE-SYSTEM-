@@ -3,10 +3,11 @@
 
 #define MAX 100
 
-int account_status;
-double initial_balance;
-char name[30];
-char mobile[20];
+int account_status[MAX];
+char name[MAX][30];
+char mobile[MAX][20];
+double balance[MAX];
+int n=0;
 
 void banner(void){
     printf("============================================================\n");
@@ -14,50 +15,57 @@ void banner(void){
     printf("============================================================\n\n");
 }
 
+void calculate_bonus(double initial_balance, double *bonus, double *final_balance){
+    *bonus = 20.50;
+    *final_balance = initial_balance + *bonus;
+}
+
 void read_subscriber(void){
+    double initial_balance, bonus;
+
+    printf("Enter Subscriber Name (use _ for space): ");
+    scanf("%s", name[n]);
+
+    printf("Enter Mobile No.: ");
+    scanf("%s", mobile[n]);
+
     printf("Enter Account Status: ");
-    scanf("%d", &account_status);
+    scanf("%d", &account_status[n]);
 
     printf("Initial Balance: ");
     scanf("%lf", &initial_balance);
+
+    calculate_bonus(initial_balance, &bonus, &balance[n]);
+    printf("Bonus Added: %.2f BDT\n", bonus);
+    n++;
 }
 
-void calculate_bonus(double balance, double *bonus, double *final_balance){
-    *bonus = 20.50;
-    *final_balance = balance + *bonus;
-}
-
-void print_subscriber(double final_balance){
+void print_subscriber(int i){
     printf("\nSubscriber Record:-\n");
-    printf("Account Status\t: %d\n", account_status);
-    printf("Subscriber Name\t: %s\n", name);
-    printf("Mobile No.\t: %s\n", mobile);
+    printf("Account Status\t: %d\n", account_status[i]);
+    printf("Subscriber Name\t: %s\n", name[i]);
+    printf("Mobile No.\t: %s\n", mobile[i]);
     printf("Plan Code\t: 101\n");
-    printf("Initial Balance\t: %.2f BDT\n", initial_balance);
-    printf("Final Balance\t: %.2f BDT (With Bonus)\n", final_balance);
+    printf("Final Balance\t: %.2f BDT (With Bonus)\n", balance[i]);
     printf("Minutes Used\t: 120 mins\n");
     printf("Data Used\t: 1500 MB\n");
 }
 
 int main(void){
-    int choice, i, count = 0;
-    double current_balance, recharge_amount, bonus;
-    double history[MAX];
-    int plans[3][2] = {
-        {101, 100},
-        {102, 400},
-        {103, 120}
-    };
+    int choice,i;
+    double recharge_amount;
     FILE *fp;
 
-    strcpy(name, "Mushtaq_Zaman");
-    strcpy(mobile, "018855091005");
-
     banner();
+
+    account_status[0]=1;
+    strcpy(name[0], "Mushtaq_Zaman");
+    strcpy(mobile[0], "018855091005");
+    balance[0]=35.00;
+    n=1;
+
     read_subscriber();
-    calculate_bonus(initial_balance, &bonus, &current_balance);
-    printf("Bonus Added: %.2f BDT\n", bonus);
-    print_subscriber(current_balance);
+    print_subscriber(n-1);
 
     do {
     printf("\n========== SYSTEM MENU ==========\n");
@@ -78,71 +86,61 @@ int main(void){
         printf("Enter Recharge Amount: ");
         scanf("%lf", &recharge_amount);
 
-        if (recharge_amount > 0 && count < MAX) {
-            current_balance += recharge_amount;
-            history[count] = recharge_amount;
-            count++;
-            printf("Recharge successful!\n");
-            printf("New balance: %.2f BDT.\n", current_balance);
-        }
-        else if (count >= MAX) {
-            printf("Recharge history limit reached.\n");
+        if (recharge_amount > 0) {
+        balance[n-1] += recharge_amount;
+        printf("Recharge successful!\n");
+        printf("New balance: %.2f BDT.\n", balance[n-1]);
         }
         else {
-            printf("Invalid recharge amount.\n");
+        printf("Invalid recharge amount.\n");
         }
         break;
 
-    case 2:
-        printf("This month usage: 200 BDT, 100 Minutes, 4GBs\n");
+    case 2: printf("This month usage: 200 BDT, 100 Minutes, 4GBs\n");
         break;
 
     case 3:
-        printf("Current Balance: %.2f BDT\n", current_balance);
-        if (count > 0) {
-            printf("Recharge History: ");
-            for (i = 0; i < count; i++)
-                printf("%.2f ", history[i]);
-            printf("\n");
+        for(i=0; i<n; i++){
+        printf("%s: %.2f BDT\n", name[i], balance[i]);
         }
         break;
 
-    case 4:
-        printf("Plan Code\tPrice (BDT)\n");
-        for (i = 0; i < 3; i++)
-            printf("%d\t\t%d Tk\n", plans[i][0], plans[i][1]);
+    case 4: printf("3GB-100Tk 3days/10GB-400Tk 10days/100 Minute-120Tk 7 days\n");
         break;
 
     case 5:
-        if (current_balance < 50)
-            printf("Low balance! Current balance: %.2f BDT\n", current_balance);
-        else
-            printf("You have enough balance now!\n");
+        for(i=0; i<n; i++){
+          if(balance[i] < 50){
+          printf("%s: %.2f BDT\n", name[i], balance[i]);
+          }
+        }
         break;
 
     case 6:
-        fp = fopen("subscriber.txt", "w");
-        if (fp != NULL) {
-            fprintf(fp, "%d %s %s %.2f\n", account_status, name, mobile, current_balance);
-            fclose(fp);
+        fp = fopen("subscribers.txt", "w");
+        if(fp != NULL){
+          for(i=0; i<n; i++)
+          fprintf(fp, "%d %s %s %.2f\n", account_status[i], name[i], mobile[i], balance[i]);
+          fclose(fp);
         }
 
-        fp = fopen("subscriber.txt", "r");
-        if (fp != NULL) {
-            fscanf(fp, "%d %s %s %lf", &account_status, name, mobile, &current_balance);
-            fclose(fp);
-            printf("Saved and loaded! Name: %s, Balance: %.2f BDT\n", name, current_balance);
+        fp = fopen("subscribers.txt", "r");
+        if(fp != NULL){
+          n=0;
+          while(fscanf(fp, "%d %s %s %lf", &account_status[n], name[n], mobile[n], &balance[n]) == 4)
+          n++;
+          fclose(fp);
         }
+        printf("Saved and loaded %d record(s)!\n", n);
         break;
 
-    case 7:
-        printf("Thank you for using our system.Goodbye!\n");
+    case 7: printf("Thank you for using our system.Goodbye!\n");
         break;
 
     default:
         printf("Invalid choice! Please choose 1 to 7.\n");
         }
-    } while(choice != 7);
+    } while(choice!=7);
 
     return 0;
 }
